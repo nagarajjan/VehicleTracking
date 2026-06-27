@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BusTracker | Passenger Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text-dim: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: white;
+            margin: 0;
+            padding: 20px 20px 40px;
+            min-height: 100vh;
+        }
+        .container { width: 100%; max-width: 420px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 28px; padding-top: 10px; }
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0 0 6px;
+        }
+        .header p { color: var(--text-dim); margin: 0; font-size: 0.9rem; }
+
+        .card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+        .card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-group { margin-bottom: 14px; }
+        label { display: block; margin-bottom: 5px; font-size: 0.82rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        select, input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: white;
+            outline: none;
+            font-size: 0.9rem;
+            transition: border-color 0.2s;
+        }
+        select:focus, input:focus { border-color: var(--primary); }
+        button {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            background: var(--primary);
+            color: white;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:hover { background: #4f46e5; }
+        button:active { transform: scale(0.98); }
+
+        .response-msg {
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.9rem;
+            display: none;
+        }
+        .response-msg.success { background: #065f46; color: #34d399; display: block; }
+        .response-msg.error   { background: #7f1d1d; color: #f87171; display: block; }
+
+        /* Route stops timeline */
+        #route-stops-display {
+            margin: 12px 0;
+            padding: 14px;
+            background: var(--bg);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            min-height: 60px;
+        }
+        .stop-row { display: flex; align-items: center; gap: 10px; }
+        .stop-dot {
+            width: 24px; height: 24px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; font-weight: 700; flex-shrink: 0;
+        }
+        .stop-connector {
+            width: 2px; height: 14px;
+            background: var(--border);
+            margin-left: 11px;
+        }
+        .stop-name { font-size: 0.88rem; }
+
+        /* ETA Box */
+        .eta-box {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid var(--primary);
+            padding: 18px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 14px;
+        }
+        .eta-label { font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+        .eta-value { font-size: 2.5rem; font-weight: 700; color: var(--primary); margin: 6px 0; }
+        .eta-sub { font-size: 0.8rem; color: var(--text-dim); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>BusTracker</h1>
+            <p>Passenger Portal</p>
+        </div>
+
+        <!-- TRACK YOUR BUS -->
+        <div class="card">
+            <div class="card-title">🚌 Track Your Bus</div>
+
+            <div class="form-group">
+                <label>Select Active Bus</label>
+                <select id="track-trip-select">
+                    <option value="">Loading buses...</option>
+                </select>
+            </div>
+
+            <div id="route-stops-display">
+                <span style="color:var(--text-dim); font-size:0.85rem;">Select a bus to see its route stops</span>
+            </div>
+
+            <div class="form-group" style="margin-top:14px;">
+                <label>Check ETA at Stop</label>
+                <select id="stop-select">
+                    <option value="">Select a stop...</option>
+                </select>
+            </div>
+            <button id="btn-check-eta">Check Arrival Time</button>
+
+            <div id="eta-result" class="eta-box" style="display:none;">
+                <div class="eta-label">Estimated Arrival</div>
+                <div class="eta-value" id="eta-display">-- mins</div>
+                <div class="eta-sub" id="eta-sub">Next bus arrival at selected stop</div>
+            </div>
+        </div>
+
+        <!-- BOARDING CHECK-IN -->
+        <div class="card">
+            <div class="card-title">✅ Board a Bus</div>
+            <div class="form-group">
+                <label>Your Card UID</label>
+                <input type="text" id="card-id" placeholder="e.g. CARD123">
+            </div>
+            <div class="form-group">
+                <label>Select Bus to Board</label>
+                <select id="board-trip-select">
+                    <option value="">Loading buses...</option>
+                </select>
+            </div>
+            <button id="btn-checkin">Confirm Boarding</button>
+            <div id="response-msg" class="response-msg"></div>
+        </div>
+    </div>
+
+    <script>
+        let allTrips = [];
+        let routeStopsCache = {};
+
+        async function loadStops(routeStops) {
+            const select = document.getElementById('stop-select');
+            select.innerHTML = '<option value="">Select a stop...</option>';
+            if (!routeStops) return;
+            routeStops.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.innerText = s.name;
+                select.appendChild(opt);
+            });
+        }
+
+        async function loadTrips() {
+            const res = await fetch('/api/active-trips');
+            if (!res.ok) return;
+            allTrips = await res.json();
+
+            const trackSel = document.getElementById('track-trip-select');
+            const boardSel = document.getElementById('board-trip-select');
+
+            if (allTrips.length > 0) {
+                const opts = allTrips.map(t =>
+                    `<option value="${t.id}">${t.plate} — ${t.route_name}</option>`
+                ).join('');
+                trackSel.innerHTML = opts;
+                boardSel.innerHTML = opts;
+                await showRouteDetails(allTrips[0]);
+            } else {
+                trackSel.innerHTML = '<option value="">No active buses</option>';
+                boardSel.innerHTML = '<option value="">No active buses</option>';
+            }
+
+            trackSel.addEventListener('change', async () => {
+                const trip = allTrips.find(t => t.id == trackSel.value);
+                if (trip) await showRouteDetails(trip);
+            });
+        }
+
+        async function showRouteDetails(trip) {
+            const container = document.getElementById('route-stops-display');
+
+            // Use cache to avoid redundant API calls
+            if (!routeStopsCache[trip.id]) {
+                const res = await fetch(`/api/route-stops?trip_id=${trip.id}`);
+                if (!res.ok) { container.innerHTML = '<span style="color:var(--text-dim)">Could not load stops</span>'; return; }
+                routeStopsCache[trip.id] = (await res.json()).stops;
+            }
+
+            const stops = routeStopsCache[trip.id];
+            await loadStops(stops);
+
+            container.innerHTML = `
+                <div style="font-size:0.82rem; font-weight:700; color:var(--primary); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">
+                    ${trip.route_name} · ${stops.length} stops
+                </div>
+                ${stops.map((s, i) => `
+                    <div class="stop-row">
+                        <div class="stop-dot" style="background:${i===0 ? 'var(--success)' : i===stops.length-1 ? 'var(--danger)' : 'var(--primary)'}">
+                            ${i+1}
+                        </div>
+                        <span class="stop-name">${s.name}</span>
+                    </div>
+                    ${i < stops.length-1 ? '<div class="stop-connector"></div>' : ''}
+                `).join('')}
+            `;
+        }
+
+        document.getElementById('btn-check-eta').onclick = async () => {
+            const stopId = document.getElementById('stop-select').value;
+            if (!stopId) return alert('Please select a stop first');
+
+            const res = await fetch(`/api/eta?stop_id=${stopId}`);
+            if (res.ok) {
+                const data = await res.json();
+                document.getElementById('eta-display').innerText = data.etaMinutes + ' min';
+                document.getElementById('eta-sub').innerText =
+                    data.etaMinutes <= 2 ? '🟢 Bus is very close!' :
+                    data.etaMinutes <= 10 ? '🟡 Bus is on its way' :
+                    '🔴 Bus is further away';
+                document.getElementById('eta-result').style.display = 'block';
+            } else {
+                alert('No active buses found for this stop\'s route. Make sure a bus is assigned.');
+            }
+        };
+
+        document.getElementById('btn-checkin').onclick = async () => {
+            const cardUid = document.getElementById('card-id').value.trim();
+            const tripId = document.getElementById('board-trip-select').value;
+            const msgBox = document.getElementById('response-msg');
+
+            if (!cardUid) { msgBox.className = 'response-msg error'; msgBox.innerText = 'Please enter your Card UID'; return; }
+            if (!tripId) { msgBox.className = 'response-msg error'; msgBox.innerText = 'Please select a bus'; return; }
+
+            msgBox.className = 'response-msg'; msgBox.innerText = 'Scanning card...';
+
+            const res = await fetch('/api/checkin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ card_uid: cardUid, trip_id: parseInt(tripId) })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                msgBox.className = 'response-msg success';
+                msgBox.innerText = '✅ Boarding Confirmed! Have a safe trip.';
+            } else {
+                msgBox.className = 'response-msg error';
+                msgBox.innerText = data.error || 'Check-in failed';
+            }
+        };
+
+        loadTrips();
+    </script>
+</body>
+</html>

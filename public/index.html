@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Tracking Platform | Admin</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <aside id="sidebar">
+        <div>
+            <h1>Vehicle Tracking</h1>
+            <p style="color: var(--text-dim); font-size: 0.9rem;">Real-time Fleet Monitoring</p>
+        </div>
+
+        <div id="status-indicator">
+            <div class="dot"></div>
+            <span>System Live</span>
+        </div>
+
+        <div class="search-container" style="margin-bottom: 0.5rem;">
+            <input type="text" id="passenger-search" placeholder="Search Card UID (e.g. CARD123)">
+            <button id="btn-search">Search</button>
+        </div>
+        <button id="btn-add-passenger" class="primary-btn" style="width: 100%; background: transparent; border: 1px dashed var(--primary); color: var(--primary); margin-bottom: 1.5rem;">+ Register Card</button>
+
+        <div class="tool-tabs">
+            <button id="tab-fleet" class="active">Fleet</button>
+            <button id="tab-routes">Routes</button>
+            <button id="tab-passengers">Passengers</button>
+            <button id="tab-reports">Reports</button>
+            <button id="tab-analytics">Analytics</button>
+        </div>
+
+        <div id="fleet-view">
+            <button id="btn-add-vehicle" class="primary-btn" style="width:100%; margin-bottom: 1rem;">+ Add Vehicle</button>
+            <div id="vehicle-list"></div>
+        </div>
+
+        <div id="passengers-view" class="hidden">
+            <div id="passenger-list"></div>
+        </div>
+
+        <div id="route-view" class="hidden">
+            <div style="margin-bottom: 1.5rem; padding: 1rem; background: #0f172a; border-radius: 0.5rem; border: 1px solid #334155;">
+                <h4 style="margin: 0 0 1rem 0;">Assign Bus to Route</h4>
+                <select id="assign-vehicle" class="form-input" style="width: 100%; margin-bottom: 0.5rem;">
+                    <option value="">Select Bus...</option>
+                </select>
+                <select id="assign-route" class="form-input" style="width: 100%; margin-bottom: 0.5rem;">
+                    <option value="">Select Route...</option>
+                </select>
+                <button id="btn-assign" class="primary-btn">Assign & Start Trip</button>
+            </div>
+            <div id="route-list"></div>
+            <button id="btn-create-route" class="primary-btn" style="background: transparent; border: 1px dashed var(--text-dim); color: var(--text-dim);">+ Create New Route Path</button>
+        </div>
+
+
+        <div id="passenger-details" class="hidden">
+            <button id="btn-close-details" style="float: right;">×</button>
+            <h3>Passenger Details</h3>
+            <div id="passenger-info"></div>
+            <ul id="passenger-list-items"></ul>
+        </div>
+
+        <div id="analytics-view" class="hidden" style="padding: 1rem;">
+            <h3>System Analytics</h3>
+            <div style="background: #0f172a; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid #334155;">
+                <h4 style="margin-top:0;">Regression Model (Travel Time)</h4>
+                <p id="regression-formula" style="color:var(--accent-color); font-family:monospace; margin-bottom: 0.5rem;">Loading model...</p>
+                <p id="regression-details" style="font-size: 0.85rem; color:var(--text-dim); margin:0;"></p>
+            </div>
+            <div style="background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155; margin-bottom: 1rem;">
+                <h4 style="margin-top:0;">Utilization (Last 30 Days)</h4>
+                <canvas id="utilizationChart" width="100" height="100"></canvas>
+            </div>
+            <div style="background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155; margin-bottom: 1rem;">
+                <h4 style="margin-top:0;">Volume by Day of Week</h4>
+                <canvas id="dayChart" width="100" height="100"></canvas>
+            </div>
+            <div style="background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155;">
+                <h4 style="margin-top:0;">Volume by Session</h4>
+                <canvas id="sessionChart" width="100" height="100"></canvas>
+            </div>
+        </div>
+
+
+        <div style="margin-top: auto;">
+            <p style="font-size: 0.8rem; color: var(--text-dim);">Logged in as Admin</p>
+        </div>
+    </aside>
+
+    <main id="map-container">
+        <div id="map"></div>
+        
+        <div id="route-builder-panel" class="hidden" style="position: absolute; top: 1rem; right: 1rem; z-index: 1000; background: var(--card-bg); padding: 1.5rem; border-radius: 1rem; border: 1px solid var(--primary); width: 300px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <h3 style="margin-top:0;">Route Builder</h3>
+            <input type="text" id="route-name" class="form-input" style="width: 100%; box-sizing: border-box; margin-bottom: 0.5rem;" placeholder="Route Name (e.g. Red Line)">
+            <input type="text" id="route-desc" class="form-input" style="width: 100%; box-sizing: border-box; margin-bottom: 1rem;" placeholder="Description">
+            
+            <div style="margin-bottom: 1rem;">
+                <p style="margin:0; font-size: 0.8rem; color: var(--text-dim);">1. Start Point</p>
+                <div style="display:flex; gap: 0.5rem;">
+                    <input type="text" id="route-start" class="form-input" style="flex: 1;" placeholder="Start Name" readonly>
+                    <button id="btn-set-start" class="primary-btn" style="width: auto; padding: 0.5rem;">Pick</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <p style="margin:0; font-size: 0.8rem; color: var(--text-dim);">2. End Point</p>
+                <div style="display:flex; gap: 0.5rem;">
+                    <input type="text" id="route-end" class="form-input" style="flex: 1;" placeholder="End Name" readonly>
+                    <button id="btn-set-end" class="primary-btn" style="width: auto; padding: 0.5rem;">Pick</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <p style="margin:0; font-size: 0.8rem; color: var(--text-dim);">3. Intermediate Stops (<span id="stop-count">0</span>)</p>
+                <button id="btn-add-stops" class="primary-btn" style="background: #334155; margin-top: 0.5rem;">+ Add Stops on Map</button>
+            </div>
+
+            <button id="btn-save-route" class="primary-btn" style="background: var(--success); margin-bottom: 0.5rem;">Save Route</button>
+            <button id="btn-cancel-route" class="primary-btn" style="background: transparent; border: 1px solid var(--danger); color: var(--danger);">Cancel</button>
+        </div>
+
+        <!-- REPORTS VIEW -->
+        <div id="reports-view" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                <h2 style="margin:0;">Journey Reports</h2>
+                <button class="primary-btn" style="width:auto; padding:0.5rem 1rem;" onclick="exportReport()">Export CSV</button>
+            </div>
+            <div class="search-container" style="margin-bottom:1.5rem; display:grid; grid-template-columns: 1fr 1fr 1fr auto; gap:0.5rem;">
+                <select id="report-vehicle" class="form-input">
+                    <option value="">All Vehicles</option>
+                </select>
+                <input type="date" id="report-start" class="form-input">
+                <input type="date" id="report-end" class="form-input">
+                <button id="btn-run-report">Run Report</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.85rem; color:var(--text-main);">
+                    <thead>
+                        <tr style="border-bottom:2px solid #334155; text-align:left;">
+                            <th style="padding:10px;">Date/Time</th>
+                            <th style="padding:10px;">Passenger</th>
+                            <th style="padding:10px;">Bus</th>
+                            <th style="padding:10px;">Route</th>
+                            <th style="padding:10px;">Dist (km)</th>
+                            <th style="padding:10px;">Fare</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-table-body">
+                        <!-- Rows added by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modals -->
+    <div id="modal-vehicle" class="modal hidden">
+        <div class="modal-content">
+            <h3>Add New Vehicle</h3>
+            <input type="text" id="veh-plate" class="form-input" placeholder="Plate Number (e.g. BUS-123)">
+            <input type="text" id="veh-model" class="form-input" placeholder="Model (e.g. Transit)">
+            <input type="text" id="veh-brand" class="form-input" placeholder="Brand (e.g. Ford)">
+            <input type="number" id="veh-capacity" class="form-input" placeholder="Capacity (e.g. 20)">
+            <button id="btn-save-vehicle" class="primary-btn">Save Vehicle</button>
+            <button id="btn-cancel-vehicle" class="primary-btn" style="background: transparent; border: 1px solid var(--text-dim); margin-top: 0.5rem;">Cancel</button>
+        </div>
+    </div>
+
+    <div id="modal-passenger" class="modal hidden">
+        <div class="modal-content">
+            <h3>Register Passenger Card</h3>
+            <input type="text" id="pass-name" class="form-input" placeholder="Passenger Name (e.g. John Doe)">
+            <input type="text" id="pass-card" class="form-input" placeholder="RFID Card UID (e.g. CARD999)">
+            <select id="pass-role" class="form-input" style="width: 100%; margin-bottom: 1rem;">
+                <option value="student">Student</option>
+                <option value="staff">Staff</option>
+                <option value="visitor">Visitor</option>
+            </select>
+            <button id="btn-save-passenger" class="primary-btn">Register Card</button>
+            <button id="btn-cancel-passenger" class="primary-btn" style="background: transparent; border: 1px solid var(--text-dim); margin-top: 0.5rem;">Cancel</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
